@@ -521,6 +521,16 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       <input type="text" id="phone-input" data-i18n-ph="phone.placeholder" placeholder="+989121234567">
       <button class="btn btn-route" id="phone-btn" type="button" style="margin-top:10px">📞 <span data-i18n="phone.button">تحلیل شماره</span></button>
       <div class="result-box" id="phone-result"></div>
+      <div id="phone-share" style="margin-top:14px">
+        <button class="btn btn-green" id="phone-link-btn" type="button">🔗 <span data-i18n="phone.makeLink">ساخت لینک ردیابی برای این شماره</span></button>
+        <div class="link-box hidden" id="phone-link-box"><code id="phone-link-text"></code></div>
+        <div class="share-row hidden" id="phone-share-row">
+          <button class="btn btn-soft" id="phone-wa" type="button">واتساپ</button>
+          <button class="btn btn-soft" id="phone-sms" type="button">پیامک</button>
+          <button class="btn btn-soft" id="phone-copy" type="button">کپی</button>
+        </div>
+        <div class="section-hint" data-i18n="phone.shareHint">این لینک را برای شخص بفرست. صفحه باز می‌شود و خودش با یک لمس موقعیتش را می‌فرستد. بدون اجازه او چیزی فرستاده نمی‌شود.</div>
+      </div>
     </section>
 
     <section id="history-section" class="hidden">
@@ -584,6 +594,14 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       'phone.placeholder': '+989121234567', 'phone.button': 'تحلیل شماره', 'phone.busy': 'در حال تحلیل…',
       'phone.valid': 'معتبر', 'phone.invalid': 'نامعتبر', 'phone.intl': 'بین‌المللی',
       'phone.country': 'کشور', 'phone.carrier': 'اپراتور', 'phone.error': 'خطا در تحلیل شماره.',
+      'phone.national': 'محلی', 'phone.region': 'منطقه', 'phone.timezone': 'منطقه زمانی', 'phone.type': 'نوع',
+      'phone.type.mobile': 'موبایل', 'phone.type.fixed': 'ثابت', 'phone.type.fixed_or_mobile': 'ثابت یا موبایل',
+      'phone.type.toll_free': 'رایگان', 'phone.type.voip': 'اینترنتی', 'phone.type.other': 'نامشخص',
+      'phone.makeLink': 'ساخت لینک ردیابی برای این شماره',
+      'phone.shareHint': 'این لینک را برای شخص بفرست. صفحه باز می‌شود و خودش با یک لمس موقعیتش را می‌فرستد. بدون اجازه او چیزی فرستاده نمی‌شود.',
+      'phone.linkReady': 'لینک آماده است. برای شخص بفرست.',
+      'phone.noNumber': 'اول شماره را تحلیل کن.',
+      'phone.waText': 'سلام، لطفاً موقعیت مکانی‌ات را با من به اشتراک بگذار: {link}',
       'history.refresh': 'به‌روزرسانی تاریخچه', 'history.empty': 'تاریخچه هنوز خالی است.',
       'history.loading': 'در حال بارگذاری…', 'history.error': 'خطا در دریافت تاریخچه.',
       'settings.language': 'زبان', 'settings.map': 'نقشه', 'settings.cameras': 'نمایش دوربین‌های ترافیکی',
@@ -632,6 +650,14 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       'phone.placeholder': '+989121234567', 'phone.button': 'Analyze number', 'phone.busy': 'Analyzing…',
       'phone.valid': 'Valid', 'phone.invalid': 'Invalid', 'phone.intl': 'International',
       'phone.country': 'Country', 'phone.carrier': 'Carrier', 'phone.error': 'Could not analyze the number.',
+      'phone.national': 'National', 'phone.region': 'Region', 'phone.timezone': 'Time zone', 'phone.type': 'Type',
+      'phone.type.mobile': 'Mobile', 'phone.type.fixed': 'Landline', 'phone.type.fixed_or_mobile': 'Landline or mobile',
+      'phone.type.toll_free': 'Toll free', 'phone.type.voip': 'VoIP', 'phone.type.other': 'Unknown',
+      'phone.makeLink': 'Make a tracking link for this number',
+      'phone.shareHint': 'Send this link to the person. They open it and tap once to share their location. Nothing is sent without their consent.',
+      'phone.linkReady': 'Link is ready. Send it to the person.',
+      'phone.noNumber': 'Analyze a number first.',
+      'phone.waText': 'Hi, please share your location with me: {link}',
       'history.refresh': 'Refresh history', 'history.empty': 'History is empty.',
       'history.loading': 'Loading…', 'history.error': 'Could not load history.',
       'settings.language': 'Language', 'settings.map': 'Map', 'settings.cameras': 'Show traffic cameras',
@@ -1714,11 +1740,30 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
   }
 
   // ------------------------------ Phone ------------------------------
+  var phoneDigits = '';
+  var phoneLink = '';
+  var phoneAnalyzed = false;
+
+  function phoneTypeText(key) {
+    var name = 'phone.type.' + (key || 'other');
+    var text = t(name);
+    return text === name ? t('phone.type.other') : text;
+  }
+
+  function updatePhoneShare() {
+    el('phone-share-row').classList.toggle('hidden', !phoneLink);
+    el('phone-link-box').classList.toggle('hidden', !phoneLink);
+    if (phoneLink) { el('phone-link-text').textContent = phoneLink; }
+  }
+
   el('phone-btn').addEventListener('click', function () {
     var box = el('phone-result');
     var value = el('phone-input').value.trim();
     box.style.display = 'block';
     box.textContent = t('phone.busy');
+    phoneAnalyzed = false;
+    phoneLink = '';
+    updatePhoneShare();
 
     fetch('/api/analyze_phone', {
       method: 'POST',
@@ -1728,14 +1773,62 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
     }).then(function (res) { return res.json(); })
       .then(function (data) {
         if (data.error) { box.textContent = data.error; return; }
+        phoneDigits = String(data.international || value).replace(/[^0-9]/g, '');
+        phoneAnalyzed = true;
         box.innerHTML =
           '<div><b>' + escapeHtml(t('phone.valid')) + ':</b> ' +
           (data.valid ? escapeHtml(t('phone.valid')) + ' ✓' : escapeHtml(t('phone.invalid')) + ' ✗') + '</div>' +
-          '<div><b>' + escapeHtml(t('phone.intl')) + ':</b> <span dir="ltr">' + escapeHtml(data.international) + '</span></div>' +
-          '<div><b>' + escapeHtml(t('phone.country')) + ':</b> ' + escapeHtml(data.country) + '</div>' +
-          '<div><b>' + escapeHtml(t('phone.carrier')) + ':</b> ' + escapeHtml(data.carrier) + '</div>';
+          '<div><b>' + escapeHtml(t('phone.intl')) + ':</b> <span dir="ltr">' + escapeHtml(data.international || '') + '</span></div>' +
+          '<div><b>' + escapeHtml(t('phone.national')) + ':</b> <span dir="ltr">' + escapeHtml(data.national || '') + '</span></div>' +
+          '<div><b>' + escapeHtml(t('phone.country')) + ':</b> ' + escapeHtml(data.country || '') + '</div>' +
+          '<div><b>' + escapeHtml(t('phone.region')) + ':</b> <span dir="ltr">' + escapeHtml(data.region || '—') + '</span></div>' +
+          '<div><b>' + escapeHtml(t('phone.carrier')) + ':</b> ' + escapeHtml(data.carrier || '') + '</div>' +
+          '<div><b>' + escapeHtml(t('phone.timezone')) + ':</b> <span dir="ltr">' + escapeHtml(data.timezone || '—') + '</span></div>' +
+          '<div><b>' + escapeHtml(t('phone.type')) + ':</b> ' + escapeHtml(phoneTypeText(data.type)) + '</div>';
       })
       .catch(function () { box.textContent = t('phone.error'); });
+  });
+
+  el('phone-link-btn').addEventListener('click', async function () {
+    if (!phoneAnalyzed) {
+      setSysStatus('phone.noNumber', false);
+      return;
+    }
+    var btn = el('phone-link-btn');
+    btn.disabled = true;
+    try {
+      var res = await fetch('/api/tracking', { method: 'POST', credentials: 'same-origin' });
+      if (res.status === 401) { window.location.href = '/'; return; }
+      var data = await res.json();
+      phoneLink = window.location.origin + '/track/' + data.id;
+      currentTrackingId = data.id;
+      updatePhoneShare();
+      setSysStatus('phone.linkReady', true);
+      if (trackingInterval) { clearInterval(trackingInterval); }
+      trackingInterval = setInterval(checkLocation, 3000);
+    } catch (err) {
+      setSysStatus('status.error', false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  el('phone-wa').addEventListener('click', function () {
+    if (!phoneLink) { return; }
+    var text = t('phone.waText').replace('{link}', phoneLink);
+    window.open('https://wa.me/' + phoneDigits + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  });
+
+  el('phone-sms').addEventListener('click', function () {
+    if (!phoneLink) { return; }
+    var text = t('phone.waText').replace('{link}', phoneLink);
+    window.location.href = 'sms:' + phoneDigits + '?&body=' + encodeURIComponent(text);
+  });
+
+  el('phone-copy').addEventListener('click', async function () {
+    if (!phoneLink) { return; }
+    var ok = await copyText(phoneLink);
+    setSysStatus(ok ? 'status.copied' : 'status.copyFail', ok);
   });
 
   el('phone-input').addEventListener('keypress', function (e) {

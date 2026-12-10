@@ -12,7 +12,7 @@ import requests
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
-from phonenumbers import carrier, geocoder
+from phonenumbers import carrier, geocoder, timezone as ph_timezone
 from pydantic import BaseModel
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
@@ -452,11 +452,24 @@ async def analyze_phone(data: PhoneData, request: Request):
         parsed = phonenumbers.parse(data.phone, None)
         if not phonenumbers.is_possible_number(parsed):
             return {"error": "شماره غیرممکن"}
+        zones = ph_timezone.time_zones_for_number(parsed)
+        kind = phonenumbers.number_type(parsed)
+        kinds = {
+            phonenumbers.PhoneNumberType.MOBILE: "mobile",
+            phonenumbers.PhoneNumberType.FIXED_LINE: "fixed",
+            phonenumbers.PhoneNumberType.FIXED_LINE_OR_MOBILE: "fixed_or_mobile",
+            phonenumbers.PhoneNumberType.TOLL_FREE: "toll_free",
+            phonenumbers.PhoneNumberType.VOIP: "voip",
+        }
         return {
             "valid": phonenumbers.is_valid_number(parsed),
             "international": phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.INTERNATIONAL),
+            "national": phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.NATIONAL),
             "country": geocoder.description_for_number(parsed, "fa") or "نامشخص",
             "carrier": carrier.name_for_number(parsed, "fa") or "نامشخص",
+            "region": phonenumbers.region_code_for_number(parsed) or "",
+            "timezone": ", ".join(zones) if zones else "",
+            "type": kinds.get(kind, "other"),
         }
     except Exception:
         return {"error": "شماره نامعتبر است"}
