@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>GeoTrack — ورود</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700&display=swap">
+<style>
+:root{
+  --bg:#05070d;
+  --txt:#e8eefc;
+  --muted:#8ea1c0;
+  --cyan:#38bdf8;
+  --indigo:#818cf8;
+  --border:rgba(125,170,255,.16);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:'Vazirmatn',system-ui,sans-serif;
+  background:var(--bg);color:var(--txt);
+  min-height:100dvh;display:grid;place-items:center;padding:20px;overflow:hidden;
+  position:relative;
+}
+/* animated aurora */
+body::before,body::after{
+  content:'';position:fixed;border-radius:50%;filter:blur(70px);opacity:.5;z-index:0;pointer-events:none;
+}
+body::before{
+  width:70vmax;height:70vmax;top:-30vmax;right:-20vmax;
+  background:radial-gradient(circle,rgba(56,189,248,.35),transparent 62%);
+  animation:float1 18s ease-in-out infinite alternate;
+}
+body::after{
+  width:60vmax;height:60vmax;bottom:-25vmax;left:-20vmax;
+  background:radial-gradient(circle,rgba(129,140,248,.32),transparent 62%);
+  animation:float2 22s ease-in-out infinite alternate;
+}
+@keyframes float1{to{transform:translate3d(-6%,8%,0) scale(1.1)}}
+@keyframes float2{to{transform:translate3d(7%,-6%,0) scale(1.08)}}
+
+.card{
+  position:relative;z-index:1;width:100%;max-width:410px;
+  padding:34px 26px 30px;border-radius:26px;text-align:center;
+  background:rgba(11,16,27,.8);
+  -webkit-backdrop-filter:blur(22px) saturate(140%);
+  backdrop-filter:blur(22px) saturate(140%);
+  border:1px solid var(--border);
+  box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);
+  animation:rise .5s cubic-bezier(.2,.9,.3,1) both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+.badge{
+  width:60px;height:60px;margin:0 auto 16px;border-radius:20px;
+  display:grid;place-items:center;font-size:28px;
+  background:linear-gradient(135deg,#0ea5e9,#6366f1);
+  box-shadow:0 14px 32px rgba(56,189,248,.4),inset 0 1px 0 rgba(255,255,255,.35);
+}
+h1{font-size:21px;font-weight:700;letter-spacing:.2px}
+h1 span{background:linear-gradient(135deg,#7dd3fc,#a5b4fc);-webkit-background-clip:text;background-clip:text;color:transparent}
+p.sub{color:var(--muted);font-size:12.5px;line-height:1.8;margin:8px 0 24px}
+
+.field{position:relative;margin-bottom:12px}
+.field input{
+  width:100%;padding:15px 44px 15px 44px;border-radius:14px;font-size:14px;
+  color:var(--txt);background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.1);
+  outline:none;transition:.2s;font-family:inherit;
+}
+.field input::placeholder{color:#5f7290}
+.field input:focus{border-color:rgba(56,189,248,.7);box-shadow:0 0 0 3px rgba(56,189,248,.14);background:rgba(0,0,0,.55)}
+.field .ico{
+  position:absolute;top:50%;transform:translateY(-50%);right:14px;
+  font-size:15px;color:#5f7290;pointer-events:none;
+}
+.field .toggle{
+  position:absolute;top:50%;transform:translateY(-50%);left:8px;
+  width:32px;height:32px;border:none;border-radius:9px;cursor:pointer;
+  background:transparent;color:#7c8dab;font-size:14px;
+}
+.field .toggle:hover{background:rgba(255,255,255,.06);color:var(--cyan)}
+
+button.submit{
+  width:100%;margin-top:8px;padding:15px;border:none;border-radius:14px;cursor:pointer;
+  font-family:inherit;font-size:15px;font-weight:700;color:#04121a;position:relative;
+  background:linear-gradient(135deg,#38bdf8,#6366f1);
+  box-shadow:0 14px 30px rgba(56,189,248,.32);transition:.2s;
+}
+button.submit:hover{filter:brightness(1.08)}
+button.submit:active{transform:scale(.985)}
+button.submit:disabled{opacity:.7;cursor:default;transform:none;color:transparent}
+button.submit:disabled::after{
+  content:'';position:absolute;top:50%;left:50%;width:18px;height:18px;margin:-9px 0 0 -9px;
+  border-radius:50%;border:2px solid rgba(4,18,26,.3);border-top-color:#04121a;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.error{
+  display:none;margin-top:14px;padding:10px 12px;border-radius:12px;font-size:12px;
+  background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#fecaca;
+  line-height:1.7;
+}
+.error.show{display:block;animation:shake .32s}
+@keyframes shake{25%{transform:translateX(5px)}75%{transform:translateX(-5px)}}
+
+.foot{margin-top:20px;font-size:10.5px;color:#4f5f7a;letter-spacing:.4px}
+
+@media (max-width:420px){
+  .card{padding:28px 18px 24px;border-radius:22px}
+  h1{font-size:19px}
+  .field input{padding:14px 42px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+<form class="card" id="login-form" autocomplete="on">
+  <div class="badge">🧭</div>
+  <h1>ورود به <span>GeoTrack</span></h1>
+  <p class="sub">داشبورد نقشه و مسیریابی شخصی شما</p>
+
+  <div class="field">
+    <input type="text" id="username" placeholder="نام کاربری" autocomplete="username" required>
+    <span class="ico">👤</span>
+  </div>
+
+  <div class="field">
+    <input type="password" id="password" placeholder="رمز عبور" autocomplete="current-password" required>
+    <button type="button" class="toggle" id="toggle-pass" title="نمایش رمز">👁</button>
+  </div>
+
+  <button type="submit" class="submit" id="submit-btn">ورود</button>
+  <div class="error" id="error-msg"></div>
+  <div class="foot">دسترسی فقط برای شما</div>
+</form>
+
+<script>
+(function () {
+  'use strict';
+
+  var form = document.getElementById('login-form');
+  var userInput = document.getElementById('username');
+  var passInput = document.getElementById('password');
+  var submitBtn = document.getElementById('submit-btn');
+  var errorBox = document.getElementById('error-msg');
+  var toggle = document.getElementById('toggle-pass');
+
+  function showError(text) {
+    errorBox.textContent = text;
+    errorBox.classList.add('show');
+  }
+
+  function clearError() {
+    errorBox.classList.remove('show');
+  }
+
+  toggle.addEventListener('click', function () {
+    var visible = passInput.type === 'text';
+    passInput.type = visible ? 'password' : 'text';
+    toggle.textContent = visible ? '👁' : '🙈';
+    passInput.focus();
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    clearError();
+
+    var user = userInput.value.trim();
+    var pass = passInput.value;
+
+    if (!user || !pass) {
+      showError('نام کاربری و رمز عبور را وارد کنید.');
+      return;
+    }
+
+    submitBtn.disabled = true;
+
+    fetch('/api/login', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    }).then(function (response) {
+      if (response.ok) {
+        window.location.href = '/dashboard';
+        return;
+      }
+      if (response.status === 429) {
+        showError('تلاش‌های ناموفق زیاد بود. چند دقیقه بعد دوباره امتحان کنید.');
+      } else {
+        showError('نام کاربری یا رمز عبور اشتباه است.');
+        passInput.value = '';
+        passInput.focus();
+      }
+    }).catch(function () {
+      showError('ارتباط با سرور برقرار نشد.');
+    }).finally(function () {
+      submitBtn.disabled = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>

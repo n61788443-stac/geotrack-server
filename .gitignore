@@ -1,0 +1,17 @@
+# Secrets — never commit these
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# App/tool metadata
+.freebuff/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

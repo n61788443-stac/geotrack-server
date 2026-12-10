@@ -1,0 +1,4 @@
+{
+  "_note": "Add traffic cameras here as {name, lat, lon}. Example: {\"name\": \"Camera 1\", \"lat\": 36.2133, \"lon\": 58.7959}",
+  "cameras": []
+}
