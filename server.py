@@ -11,7 +11,7 @@ import phonenumbers
 import requests
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from phonenumbers import carrier, geocoder
 from pydantic import BaseModel
 
@@ -359,6 +359,49 @@ async def get_dashboard(request: Request):
 @app.get("/favicon.ico")
 async def favicon():
     return Response(status_code=204)
+
+
+@app.get("/manifest.webmanifest")
+async def manifest():
+    return JSONResponse(
+        {
+            "name": "GeoTrack",
+            "short_name": "GeoTrack",
+            "description": "Personal map, routing and tracking dashboard",
+            "start_url": "/dashboard",
+            "scope": "/",
+            "display": "standalone",
+            "orientation": "portrait",
+            "background_color": "#05070d",
+            "theme_color": "#05070d",
+            "icons": [
+                {"src": "/icon.png", "sizes": "192x192", "type": "image/jpeg"},
+                {"src": "/icon.png", "sizes": "512x512", "type": "image/jpeg"},
+            ],
+        }
+    )
+
+
+@app.get("/sw.js")
+async def service_worker():
+    script = (
+        "const CACHE='geotrack-v1';\n"
+        "self.addEventListener('install',e=>{self.skipWaiting();});\n"
+        "self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim());});\n"
+        "self.addEventListener('fetch',e=>{\n"
+        "  if(e.request.method!=='GET')return;\n"
+        "  e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)));\n"
+        "});\n"
+    )
+    return Response(content=script, media_type="application/javascript")
+
+
+@app.get("/icon.png")
+async def app_icon():
+    path = os.path.join(BASE_DIR, "ui", "icon.png")
+    if not os.path.exists(path):
+        return Response(status_code=404)
+    return FileResponse(path, media_type="image/jpeg")
 
 
 @app.post("/api/login")
