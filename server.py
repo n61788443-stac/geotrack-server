@@ -14,6 +14,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from phonenumbers import carrier, geocoder, timezone as ph_timezone
 from pydantic import BaseModel
+from typing import Optional
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)s | %(message)s")
 log = logging.getLogger("geotrack")
@@ -95,6 +96,8 @@ class LocationData(BaseModel):
     tracking_id: str
     lat: float
     lon: float
+    name: str = ""
+    accuracy: Optional[float] = None
 
 
 class PhoneData(BaseModel):
@@ -695,7 +698,14 @@ async def create_tracking(request: Request):
     require_auth(request)
     purge_tracking()
     tracking_id = secrets.token_urlsafe(9)
-    locations[tracking_id] = {"lat": None, "lon": None, "created": time.time()}
+    locations[tracking_id] = {
+        "lat": None,
+        "lon": None,
+        "name": "",
+        "points": [],
+        "created": time.time(),
+        "updated": None,
+    }
     return {"status": "success", "id": tracking_id}
 
 
@@ -709,6 +719,20 @@ async def receive_location(data: LocationData):
 
     entry["lat"] = data.lat
     entry["lon"] = data.lon
+    entry["updated"] = time.time()
+    name = (data.name or "").strip()[:60]
+    if name:
+        entry["name"] = name
+    points = entry.setdefault("points", [])
+    points.append(
+        {
+            "lat": data.lat,
+            "lon": data.lon,
+            "time": datetime.now().strftime("%H:%M:%S"),
+            "accuracy": data.accuracy,
+        }
+    )
+    del points[:-500]
     history_data.append({"time": datetime.now().strftime("%H:%M:%S"), "lat": data.lat, "lon": data.lon})
     del history_data[:-200]
     return {"status": "success"}
@@ -719,7 +743,13 @@ async def get_location(tracking_id: str, request: Request):
     require_auth(request)
     entry = locations.get(tracking_id)
     if entry and entry["lat"] is not None:
-        return {"status": "found", "lat": entry["lat"], "lon": entry["lon"]}
+        return {
+            "status": "found",
+            "lat": entry["lat"],
+            "lon": entry["lon"],
+            "name": entry.get("name", ""),
+            "points": entry.get("points", []),
+        }
     return {"status": "waiting"}
 
 
@@ -743,6 +773,14 @@ TRACK_CARD_STYLE = """
     button:active{transform:scale(.98)}
     button:disabled{opacity:.65;cursor:default}
     #status{margin-top:18px;font-size:13px;font-weight:700;line-height:1.8;min-height:20px}
+    input{width:100%;padding:13px 14px;border-radius:12px;font-size:14px;font-family:inherit;
+      color:#e8eefc;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);
+      outline:none;margin-bottom:12px;text-align:center}
+    input:focus{border-color:rgba(56,189,248,.7)}
+    .note{font-size:11.5px;color:#6d7f9c;line-height:1.9;margin-top:14px}
+    .stop{display:none;margin-top:10px;background:linear-gradient(135deg,#f87171,#ef4444);
+      box-shadow:0 10px 26px rgba(239,68,68,.28)}
+    .stop.show{display:block}
 """
 
 TRACK_CARD_HTML = """<!DOCTYPE html>
@@ -759,9 +797,12 @@ TRACK_CARD_HTML = """<!DOCTYPE html>
   <div class="card">
     <div class="pin">📍</div>
     <h1>اشتراک موقعیت</h1>
-    <p>برای ارسال موقعیت مکانی خود به داشبورد، روی دکمه زیر بزنید.</p>
-    <button id="share-btn" type="button">اشتراک‌گذاری موقعیت من</button>
+    <p>با زدن دکمه زیر، موقعیت مکانی شما تا وقتی روشن است برای صاحب این داشبورد فرستاده می‌شود. هر لحظه می‌توانید متوقف کنید.</p>
+    <input id="name-input" type="text" maxlength="60" placeholder="نام شما (اختیاری)" autocomplete="name">
+    <button id="share-btn" type="button">شروع اشتراک‌گذاری موقعیت</button>
+    <button id="stop-btn" class="stop" type="button">توقف اشتراک‌گذاری</button>
     <div id="status"></div>
+    <div class="note">موقعیت شما فقط تا ۲۴ ساعت نگه داشته می‌شود و با زدن «توقف» یا بستن صفحه، ارسال قطع می‌شود.</div>
   </div>
 <script>
 (function () {
@@ -774,22 +815,54 @@ TRACK_CARD_HTML = """<!DOCTYPE html>
     status.style.color = color;
   }
 
-  function sendData(lat, lon) {
-    fetch('/api/location', {
+  var nameInput = document.getElementById('name-input');
+  var stopBtn = document.getElementById('stop-btn');
+  var watchId = null;
+  var lastSent = 0;
+  var lastLat = null;
+  var lastLon = null;
+  var count = 0;
+
+  function sendData(lat, lon, accuracy) {
+    return fetch('/api/location', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tracking_id: TRACKING_ID, lat: lat, lon: lon })
-    }).then(function (res) {
-      if (!res.ok) { throw new Error('bad response'); }
-      return res.json();
-    }).then(function () {
-      setStatus('موقعیت با موفقیت ارسال شد ✅', '#34d399');
-      btn.disabled = false;
-      btn.textContent = 'ارسال دوباره موقعیت';
-    }).catch(function () {
-      setStatus('خطا در ارسال به سرور ❌', '#ef4444');
-      btn.disabled = false;
+      body: JSON.stringify({
+        tracking_id: TRACKING_ID,
+        lat: lat,
+        lon: lon,
+        name: nameInput.value.trim(),
+        accuracy: accuracy || null
+      })
     });
+  }
+
+  function onPosition(position) {
+    var c = position.coords;
+    var now = Date.now();
+    var moved = lastLat === null || Math.abs(c.latitude - lastLat) > 0.00005 || Math.abs(c.longitude - lastLon) > 0.00005;
+    if (!moved && now - lastSent < 5000) { return; }
+    lastSent = now;
+    lastLat = c.latitude;
+    lastLon = c.longitude;
+    sendData(c.latitude, c.longitude, c.accuracy).then(function (res) {
+      if (!res.ok) { throw new Error('bad response'); }
+      count += 1;
+      setStatus('در حال ارسال موقعیت… (' + count + ')', '#34d399');
+    }).catch(function () {
+      setStatus('خطا در ارسال. دوباره تلاش می‌شود…', '#f59e0b');
+    });
+  }
+
+  function stopSharing() {
+    if (watchId !== null) {
+      navigator.geolocation.clearWatch(watchId);
+      watchId = null;
+    }
+    btn.disabled = false;
+    btn.textContent = 'شروع دوباره اشتراک‌گذاری';
+    stopBtn.classList.remove('show');
+    setStatus('ارسال متوقف شد.', '#8fa0bd');
   }
 
   btn.addEventListener('click', function () {
@@ -797,14 +870,21 @@ TRACK_CARD_HTML = """<!DOCTYPE html>
       setStatus('مرورگر شما از موقعیت مکانی پشتیبانی نمی‌کند.', '#ef4444');
       return;
     }
+    setStatus('در حال دریافت سیگنال GPS…', '#f59e0b');
+    if (watchId === null) {
+      watchId = navigator.geolocation.watchPosition(onPosition, function () {
+        setStatus('دسترسی به موقعیت داده نشد. اجازه دسترسی را فعال کنید.', '#ef4444');
+        stopSharing();
+      }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 5000 });
+    }
     btn.disabled = true;
-    setStatus('در حال دریافت سیگنال GPS...', '#f59e0b');
-    navigator.geolocation.getCurrentPosition(function (position) {
-      sendData(position.coords.latitude, position.coords.longitude);
-    }, function () {
-      setStatus('دسترسی به موقعیت داده نشد. اجازه دسترسی را فعال کنید.', '#ef4444');
-      btn.disabled = false;
-    }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 });
+    btn.textContent = 'در حال ارسال…';
+    stopBtn.classList.add('show');
+  });
+
+  stopBtn.addEventListener('click', stopSharing);
+  window.addEventListener('pagehide', function () {
+    if (watchId !== null) { navigator.geolocation.clearWatch(watchId); }
   });
 })();
 </script>

@@ -855,6 +855,8 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
 
   var originMarker = null;
   var destMarker = null;
+  var trackTrail = null;
+  var lastRouteRefresh = 0;
   var routeLayers = [];
   var routeGlow = null;
   var traveledLine = null;
@@ -1687,6 +1689,8 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       if (res.status === 401) { window.location.href = '/'; return; }
       var data = await res.json();
       currentTrackingId = data.id;
+      clearTrackTrail();
+      lastRouteRefresh = 0;
 
       var link = window.location.origin + '/track/' + data.id;
       el('link-text').textContent = link;
@@ -1719,6 +1723,10 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
     setSysStatus(ok ? 'status.copied' : 'status.copyFail', ok);
   });
 
+  function clearTrackTrail() {
+    if (trackTrail) { map.removeLayer(trackTrail); trackTrail = null; }
+  }
+
   function checkLocation() {
     if (!currentTrackingId) { return; }
     fetch('/api/get_location/' + encodeURIComponent(currentTrackingId), { credentials: 'same-origin' })
@@ -1728,13 +1736,25 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       })
       .then(function (data) {
         if (!data || data.status !== 'found') { return; }
-        clearInterval(trackingInterval);
-        trackingInterval = null;
-        el('target-status').textContent = t('live.received');
+        el('target-status').textContent = data.name ? data.name : t('live.received');
         el('target-status').classList.add('ok');
         setSysStatus('status.found', true);
-        setMarkerPosition('dest', data.lat, data.lon, true);
-        drawRoute({ silent: true });
+        setMarkerPosition('dest', data.lat, data.lon, false);
+
+        var pts = (data.points || []).map(function (p) { return [p.lat, p.lon]; });
+        if (pts.length > 1) {
+          if (!trackTrail) {
+            trackTrail = L.polyline(pts, { color: '#38bdf8', weight: 4, opacity: .85 }).addTo(map);
+          } else {
+            trackTrail.setLatLngs(pts);
+          }
+        }
+
+        var now = Date.now();
+        if (now - lastRouteRefresh > 20000) {
+          lastRouteRefresh = now;
+          drawRoute({ silent: true });
+        }
       })
       .catch(function () { /* try again on next tick */ });
   }
@@ -1802,6 +1822,8 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       var data = await res.json();
       phoneLink = window.location.origin + '/track/' + data.id;
       currentTrackingId = data.id;
+      clearTrackTrail();
+      lastRouteRefresh = 0;
       updatePhoneShare();
       setSysStatus('phone.linkReady', true);
       if (trackingInterval) { clearInterval(trackingInterval); }
