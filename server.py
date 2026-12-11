@@ -738,6 +738,26 @@ async def receive_location(data: LocationData):
     return {"status": "success"}
 
 
+@app.get("/api/trackings")
+async def list_trackings(request: Request):
+    require_auth(request)
+    purge_tracking()
+    items = []
+    for tid, entry in locations.items():
+        items.append(
+            {
+                "id": tid,
+                "name": entry.get("name", ""),
+                "lat": entry.get("lat"),
+                "lon": entry.get("lon"),
+                "updated": entry.get("updated"),
+                "points": entry.get("points", []),
+            }
+        )
+    items.sort(key=lambda item: item["updated"] or 0, reverse=True)
+    return {"trackings": items}
+
+
 @app.get("/api/get_location/{tracking_id}")
 async def get_location(tracking_id: str, request: Request):
     require_auth(request)

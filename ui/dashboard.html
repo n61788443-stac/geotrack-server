@@ -407,6 +407,66 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
 }
+/* ---------------- Console look (overrides) ---------------- */
+:root{
+  --bg:#0a0c10;--panel:rgba(14,17,22,.94);--panel-2:rgba(255,255,255,.035);
+  --border:rgba(255,255,255,.09);--border-strong:rgba(255,255,255,.2);
+  --txt:#e6e9ee;--muted:#8792a2;--cyan:#9db6cc;--indigo:#8792a2;
+  --emerald:#8fb8a2;--amber:#c9a86a;--red:#c98b8b;--radius:10px;
+  --shadow:0 12px 32px rgba(0,0,0,.5);
+}
+body{background:#0a0c10}
+.vignette{background:radial-gradient(120% 80% at 50% 0%,transparent 72%,rgba(0,0,0,.6) 100%)}
+.glass{backdrop-filter:blur(14px) saturate(110%);-webkit-backdrop-filter:blur(14px) saturate(110%);border-radius:10px}
+.topbar{border-radius:10px}
+.logo{background:#171c24;border:1px solid rgba(255,255,255,.14);box-shadow:none;color:#cfd8e3;border-radius:7px}
+.brand-text b{font-weight:600}
+.brand-text small{letter-spacing:2px;font-size:9px;color:#6d7887}
+.sys-pill{border-radius:4px;font-weight:500;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.12);color:#a9b4c2}
+.sys-pill.ok{background:rgba(143,184,162,.1);border-color:rgba(143,184,162,.32);color:#a7c9b5}
+.icon-btn{border-radius:6px;background:transparent;color:#b9c4d1;border-color:rgba(255,255,255,.12)}
+.icon-btn:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.24);color:#eef2f7}
+.nav-banner{background:rgba(16,20,27,.95);border-color:rgba(255,255,255,.12);border-radius:10px}
+.nav-turn{border-radius:6px;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#dbe3ec}
+.nav-meta{color:#93a0b0}
+.layer-switch{border-radius:8px;background:rgba(14,17,22,.94)}
+.layer-btn{border-radius:5px;font-weight:500}
+.layer-btn.active{background:#e7ecf2;color:#11151b;box-shadow:none}
+.tabs{border-bottom-color:rgba(255,255,255,.07)}
+.tab{border-radius:5px;font-weight:500}
+.tab.active{background:rgba(255,255,255,.1);color:#eef2f7;box-shadow:none;border:1px solid rgba(255,255,255,.14)}
+.btn{border-radius:7px;font-weight:600;letter-spacing:.3px}
+.btn-route,.btn-start,.btn-green{background:#e7ecf2;color:#11151b;box-shadow:none}
+.btn-route:hover,.btn-start:hover,.btn-green:hover{background:#f3f6fa}
+.btn-stop{background:#3a2226;color:#e7b7b7;border:1px solid rgba(201,139,139,.4);box-shadow:none}
+.btn-soft{border-radius:7px}
+.coord-group{border-radius:8px;background:rgba(255,255,255,.025)}
+.coord-badge{border-radius:4px}
+.link-mini{border-radius:5px;color:#b9c4d1}
+.link-mini:hover{background:rgba(255,255,255,.07)}
+input[type=text],input[type=password],input[type=search]{border-radius:6px;background:rgba(0,0,0,.5)}
+input:focus{border-color:rgba(255,255,255,.3);box-shadow:none}
+.opt{border-radius:6px}
+.opt input{border-radius:3px}
+.opt input:checked{background:#dfe6ee;border-color:transparent}
+.opt input:checked::after{color:#11151b}
+.opt:has(input:checked){background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2);color:#dfe6ee}
+.seg-btn.active{background:#e7ecf2;color:#11151b;border-radius:5px}
+.sheet-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2)}
+.link-box{border-radius:7px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+.status-row{border-radius:7px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1)}
+.error-box{border-radius:7px}
+
+/* ---------------- Target list ---------------- */
+.target-list{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.target-row{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;
+  border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(255,255,255,.03)}
+.target-row b{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.target-row span{color:#8792a2;font-size:11px;font-variant-numeric:tabular-nums}
+.target-row .icon-btn{width:28px;height:28px;font-size:13px;flex:none}
+.t-dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.share-row{display:flex;gap:6px;margin-top:8px}
+.share-row .btn{font-size:11.5px;padding:9px}
 </style>
 </head>
 <body>
@@ -514,6 +574,11 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
         <b id="target-status">در انتظار…</b>
         <span class="pulse"></span>
       </div>
+      <div class="share-row hidden" id="live-share-row">
+        <button class="btn btn-soft" id="live-wa-btn" type="button">واتساپ</button>
+        <button class="btn btn-soft" id="live-sms-btn" type="button">پیامک</button>
+      </div>
+      <div class="target-list hidden" id="target-list"></div>
       <div class="section-hint" data-i18n="live.hint">لینک را برای فرد بفرستید. او با یک لمس موقعیتش را می‌فرستد.</div>
     </section>
 
@@ -589,7 +654,9 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       'traffic.delay': 'تأخیر {v}', 'traffic.none': 'بدون تأخیر',
       'hint.drag': 'نشانه‌ها را روی نقشه بکشید تا مسیر دوباره حساب شود.',
       'live.newLink': 'ساخت لینک ردیابی جدید', 'live.copy': 'کپی', 'live.target': 'وضعیت هدف',
-      'live.waiting': 'در انتظار…', 'live.received': 'دریافت شد ✓',
+      'live.waiting': 'در انتظار…', 'live.received': 'دریافت شد ✓', 'live.focus': 'نمایش روی نقشه',
+      'live.live': 'زنده', 'live.targets': 'اهداف فعال',
+      'live.shareText': 'سلام. برای اشتراک موقعیت، این لینک را باز کنید: ',
       'live.hint': 'لینک را برای فرد بفرستید. او با یک لمس موقعیتش را می‌فرستد.',
       'phone.placeholder': '+989121234567', 'phone.button': 'تحلیل شماره', 'phone.busy': 'در حال تحلیل…',
       'phone.valid': 'معتبر', 'phone.invalid': 'نامعتبر', 'phone.intl': 'بین‌المللی',
@@ -645,7 +712,9 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       'traffic.delay': 'Delay {v}', 'traffic.none': 'No delay',
       'hint.drag': 'Drag the pins on the map to recalculate the route.',
       'live.newLink': 'New tracking link', 'live.copy': 'Copy', 'live.target': 'Target status',
-      'live.waiting': 'Waiting…', 'live.received': 'Received ✓',
+      'live.waiting': 'Waiting…', 'live.received': 'Received ✓', 'live.focus': 'Show on map',
+      'live.live': 'Live', 'live.targets': 'Active targets',
+      'live.shareText': 'Hi. Open this link to share your location: ',
       'live.hint': 'Send the link. The person taps once to share the location.',
       'phone.placeholder': '+989121234567', 'phone.button': 'Analyze number', 'phone.busy': 'Analyzing…',
       'phone.valid': 'Valid', 'phone.invalid': 'Invalid', 'phone.intl': 'International',
@@ -1695,6 +1764,7 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       var link = window.location.origin + '/track/' + data.id;
       el('link-text').textContent = link;
       el('link-container').classList.remove('hidden');
+      el('live-share-row').classList.remove('hidden');
       el('target-status-box').classList.remove('hidden');
       el('target-status').textContent = t('live.waiting');
       el('target-status').classList.remove('ok');
@@ -1702,8 +1772,7 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       var copied = await copyText(link);
       setSysStatus(copied ? 'status.copied' : 'status.copyFail', copied);
 
-      if (trackingInterval) { clearInterval(trackingInterval); }
-      trackingInterval = setInterval(checkLocation, 3000);
+      startTrackingPoll();
 
       if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
       el('dest-lat').value = '';
@@ -1716,6 +1785,29 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
     }
   });
 
+  function liveShareText() {
+    var link = el('link-text').textContent;
+    if (!link) { return ''; }
+    return t('live.shareText') + link;
+  }
+
+  el('live-wa-btn').addEventListener('click', function () {
+    var text = liveShareText();
+    if (!text) { return; }
+    var digits = (phoneDigits || '').replace(/[^0-9]/g, '');
+    var url = digits
+      ? 'https://wa.me/' + digits + '?text=' + encodeURIComponent(text)
+      : 'https://wa.me/?text=' + encodeURIComponent(text);
+    window.open(url, '_blank', 'noopener');
+  });
+
+  el('live-sms-btn').addEventListener('click', function () {
+    var text = liveShareText();
+    if (!text) { return; }
+    var digits = (phoneDigits || '').replace(/[^0-9]/g, '');
+    window.location.href = 'sms:' + (digits ? '+' + digits : '') + '?&body=' + encodeURIComponent(text);
+  });
+
   el('copy-link-btn').addEventListener('click', async function () {
     var text = el('link-text').textContent;
     if (!text) { return; }
@@ -1723,41 +1815,144 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
     setSysStatus(ok ? 'status.copied' : 'status.copyFail', ok);
   });
 
-  function clearTrackTrail() {
-    if (trackTrail) { map.removeLayer(trackTrail); trackTrail = null; }
+  var targets = {};
+  var TRACK_COLORS = ['#7fa7c4', '#9d8fc4', '#8fb8a2', '#c9a86a', '#c98b8b', '#7fb3b3'];
+
+  function targetColor(id) {
+    var h = 0;
+    for (var i = 0; i < id.length; i++) { h = (h * 31 + id.charCodeAt(i)) % 997; }
+    return TRACK_COLORS[h % TRACK_COLORS.length];
   }
 
-  function checkLocation() {
-    if (!currentTrackingId) { return; }
-    fetch('/api/get_location/' + encodeURIComponent(currentTrackingId), { credentials: 'same-origin' })
+  function targetName(item) {
+    return item.name ? item.name : t('live.target') + ' ' + String(item.id).slice(0, 4);
+  }
+
+  function clearTrackTrail() {
+    var cur = targets[currentTrackingId];
+    if (cur && cur.trail) { map.removeLayer(cur.trail); cur.trail = null; }
+  }
+
+  function renderTargetList() {
+    var box = el('target-list');
+    var ids = Object.keys(targets);
+    if (!ids.length) { box.innerHTML = ''; box.classList.add('hidden'); return; }
+    box.classList.remove('hidden');
+    box.innerHTML = '';
+    ids.forEach(function (id) {
+      var item = targets[id];
+      var row = document.createElement('div');
+      row.className = 'target-row';
+      var dot = document.createElement('i');
+      dot.className = 't-dot';
+      dot.style.background = targetColor(id);
+      var name = document.createElement('b');
+      name.textContent = targetName(item);
+      var when = document.createElement('span');
+      when.textContent = item.updated
+        ? new Date(item.updated * 1000).toLocaleTimeString('fa-IR')
+        : t('live.waiting');
+      var go = document.createElement('button');
+      go.className = 'icon-btn';
+      go.type = 'button';
+      go.title = t('live.focus');
+      go.textContent = '\u25CE';
+      go.addEventListener('click', function () { focusTarget(id); });
+      row.appendChild(dot);
+      row.appendChild(name);
+      row.appendChild(when);
+      row.appendChild(go);
+      box.appendChild(row);
+    });
+  }
+
+  function focusTarget(id) {
+    var item = targets[id];
+    if (!item || item.lat === null || item.lat === undefined) { return; }
+    currentTrackingId = id;
+    setMarkerPosition('dest', item.lat, item.lon, true);
+    lastRouteRefresh = Date.now();
+    drawRoute({ silent: true });
+  }
+
+  function updateTarget(item) {
+    var id = item.id;
+    var cur = targets[id];
+    if (!cur) {
+      cur = targets[id] = { marker: null, trail: null, lat: null, lon: null, updated: null, name: '' };
+    }
+    var prev = targets[currentTrackingId];
+    var selectionEmpty = !prev || prev.lat === null;
+    cur.name = item.name || '';
+    cur.updated = item.updated || null;
+    if (item.lat === null || item.lat === undefined) { return; }
+    var first = cur.lat === null;
+    cur.lat = item.lat;
+    cur.lon = item.lon;
+    var color = targetColor(id);
+
+    if (!cur.marker) {
+      cur.marker = L.circleMarker([item.lat, item.lon], {
+        radius: 8, weight: 2, color: color, fillColor: color, fillOpacity: .4
+      }).addTo(map);
+      cur.marker.bindTooltip(targetName(item), { direction: 'top', offset: [0, -6] });
+    } else {
+      cur.marker.setLatLng([item.lat, item.lon]);
+    }
+
+    var pts = (item.points || []).map(function (p) { return [p.lat, p.lon]; });
+    if (pts.length > 1) {
+      if (!cur.trail) {
+        cur.trail = L.polyline(pts, { color: color, weight: 3, opacity: .75 }).addTo(map);
+      } else {
+        cur.trail.setLatLngs(pts);
+      }
+    }
+
+    if (first && selectionEmpty) {
+      currentTrackingId = id;
+      setMarkerPosition('dest', item.lat, item.lon, false);
+      lastRouteRefresh = Date.now();
+      drawRoute({ silent: true });
+    }
+  }
+
+  function pollTargets() {
+    fetch('/api/trackings', { credentials: 'same-origin' })
       .then(function (res) {
         if (res.status === 401) { window.location.href = '/'; return null; }
         return res.json();
       })
       .then(function (data) {
-        if (!data || data.status !== 'found') { return; }
-        el('target-status').textContent = data.name ? data.name : t('live.received');
-        el('target-status').classList.add('ok');
-        setSysStatus('status.found', true);
-        setMarkerPosition('dest', data.lat, data.lon, false);
-
-        var pts = (data.points || []).map(function (p) { return [p.lat, p.lon]; });
-        if (pts.length > 1) {
-          if (!trackTrail) {
-            trackTrail = L.polyline(pts, { color: '#38bdf8', weight: 4, opacity: .85 }).addTo(map);
-          } else {
-            trackTrail.setLatLngs(pts);
-          }
-        }
-
-        var now = Date.now();
-        if (now - lastRouteRefresh > 20000) {
-          lastRouteRefresh = now;
-          drawRoute({ silent: true });
+        if (!data || !data.trackings) { return; }
+        var seen = {};
+        data.trackings.forEach(function (item) { seen[item.id] = true; updateTarget(item); });
+        Object.keys(targets).forEach(function (id) {
+          if (seen[id]) { return; }
+          if (targets[id].marker) { map.removeLayer(targets[id].marker); }
+          if (targets[id].trail) { map.removeLayer(targets[id].trail); }
+          delete targets[id];
+        });
+        renderTargetList();
+        var sel = targets[currentTrackingId];
+        if (sel && sel.lat !== null) {
+          el('target-status-box').classList.remove('hidden');
+          el('target-status').textContent = targetName(sel);
+          el('target-status').classList.add('ok');
+          setSysStatus('status.found', true);
         }
       })
       .catch(function () { /* try again on next tick */ });
   }
+
+  function startTrackingPoll() {
+    if (trackingInterval) { return; }
+    pollTargets();
+    trackingInterval = setInterval(pollTargets, 4000);
+    setTimeout(pollTargets, 600);
+  }
+
+  startTrackingPoll();
 
   // ------------------------------ Phone ------------------------------
   var phoneDigits = '';
@@ -1826,8 +2021,7 @@ input:focus{border-color:rgba(56,189,248,.65);box-shadow:0 0 0 3px rgba(56,189,2
       lastRouteRefresh = 0;
       updatePhoneShare();
       setSysStatus('phone.linkReady', true);
-      if (trackingInterval) { clearInterval(trackingInterval); }
-      trackingInterval = setInterval(checkLocation, 3000);
+      startTrackingPoll();
     } catch (err) {
       setSysStatus('status.error', false);
     } finally {
